@@ -46,7 +46,7 @@ const titret = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
 
 // ---- bölüm ----
 function bolumAc(i) {
-  L = i; kayit.L = i; ist(i).d++; kaydet();
+  L = i; kayit.L = i; kaydet();
   B = bolum(i); st = yeni(B); efekt = []; pop = new Float64Array(st.hedef.length); ucus.clear();
   ilkDokunus = false; sonHamle = performance.now(); basT = 0; bitisSn = 0; sallaT = 0; bitisT = 0; dokunus = 0;
   par = parSure(B); el('sure').textContent = sureYaz(0);
@@ -225,6 +225,7 @@ function sonucKaydet(kazandi) {
     bitisSn = sure; sonY = yildiz(sure, par); oncekiRekor = s.s; rekorMu = !s.s || sure < s.s;
     if (!kayit.bitti.includes(L)) kayit.bitti.push(L);
     kayit.acik = Math.max(kayit.acik, Math.min(L + 1, BOLUM_SAYISI - 1));
+    if (L + 1 < BOLUM_SAYISI) kayit.L = L + 1; // sayfa yenilenirse sonraki kilimden devam
     if (rekorMu) s.s = sure;
     s.y = Math.max(s.y || 0, sonY); s.h = dokunus;
   } else s.k++;
@@ -465,7 +466,7 @@ cv.addEventListener('pointerdown', (e) => {
   if (!kaynak) return;
   const m = gonder(st, kaynak);
   if (!m) { cal('hayir'); titret(30); return; }
-  if (!ilkDokunus) basT = t;
+  if (!ilkDokunus) { basT = t; ist(L).d++; kaydet(); } // deneme ilk hamlede sayılır: yenileme deneme sayılmaz
   ilkDokunus = true; sonHamle = t; dokunus++;
   ucus.set(m.id, { x: from[0], y: from[1], t });
   cal('gonder'); titret(10);
