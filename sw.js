@@ -1,0 +1,15 @@
+﻿// Çevrimdışı çalışma: oyun dosyalarını önbelleğe alır. Dosya değişince SURUM'u artır.
+const SURUM = 'kilim-v4';
+const DOSYA = ['./', 'index.html', 'bolumler.js', 'motor.js', 'oyun.js', 'manifest.webmanifest', 'ikon-192.png', 'ikon-512.png'];
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(SURUM).then((c) => c.addAll(DOSYA))); self.skipWaiting(); });
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((a) => a !== SURUM).map((a) => caches.delete(a)))));
+  self.clients.claim();
+});
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request).then((y) => {
+    if (y.ok && new URL(e.request.url).origin === location.origin) { const k = y.clone(); caches.open(SURUM).then((c) => c.put(e.request, k)); }
+    return y;
+  }).catch(() => caches.match('index.html'))));
+});
