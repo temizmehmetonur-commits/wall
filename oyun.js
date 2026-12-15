@@ -251,28 +251,56 @@ function bitir(kazandi) {
 }
 
 // ---- liderlik tablosu: Claude sayfasında paylaşılan veri, başka yerde yalnızca kişisel rekorlar ----
-let db = null, kisi = null, kim = null, skorlar = [], adlar = {}, yaziyor = Promise.resolve();
+// ortak = { yaz(o), tazele?() }: Claude sayfasında Claude verisi, GitHub sürümünde Firebase
+let ortak = null, kisi = null, kim = null, skorlar = [], adlar = {}, yaziyor = Promise.resolve(), ilkListe = true;
 const ozet = () => {
   const t = {};
   for (const i of kayit.bitti) { const s = kayit.ist[i]; if (s?.s) t[i] = [s.s, s.y || 1]; }
   const d = Object.values(t);
-  return { u: kim, y: d.reduce((a, v) => a + v[1], 0), k: d.length, s: Math.round(d.reduce((a, v) => a + v[0], 0) * 10) / 10, t, z: Date.now() };
+  return { u: kim, ad: kayit.ad || '', y: d.reduce((a, v) => a + v[1], 0), k: d.length, s: Math.round(d.reduce((a, v) => a + v[0], 0) * 10) / 10, t, z: Date.now() };
 };
 function skorGonder() {
-  if (!db || !kim) return;
+  if (!ortak || !kim) return;
   const o = ozet();
-  yaziyor = yaziyor.then(() => db.doc('skor/' + kim).set(o)).catch(() => {});
+  yaziyor = yaziyor.then(() => ortak.yaz(o)).catch(() => {});
 }
 // Bir kilim için tüm oyuncular arasındaki en iyi süre
 function enIyi(i) {
   let r = null;
-  for (const s of skorlar) { const v = s.t?.[i]; if (v && (!r || v[0] < r.s)) r = { s: v[0], u: s.u, ad: adlar[s.u] || 'Oyuncu' }; }
+  for (const s of skorlar) { const v = s.t?.[i]; if (v && (!r || v[0] < r.s)) r = { s: v[0], u: s.u, ad: adBul(s) }; }
   return r;
+}
+// Oyuncunun kendi yazdığı ad; yoksa Claude profil adı
+const adBul = (s) => (typeof s.ad === 'string' && s.ad.trim()) || adlar[s.u] || 'Oyuncu';
+const adTemizle = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 16);
+function adSor(zorunlu) {
+  const e = el('adekran'), g = el('adgir'), b = el('adtamam');
+  g.value = kayit.ad || ''; b.disabled = !adTemizle(g.value);
+  g.oninput = () => { b.disabled = !adTemizle(g.value); };
+  el('adform').onsubmit = (ev) => {
+    ev.preventDefault();
+    const a = adTemizle(g.value); if (!a) return;
+    kayit.ad = a; kaydet(); e.hidden = true; skorGonder();
+    if (!el('duvar').hidden && sekme === 'lider') liderCiz();
+  };
+  e.onclick = (ev) => { if (!zorunlu && ev.target === e) e.hidden = true; };
+  e.hidden = false; setTimeout(() => g.focus(), 50);
 }
 async function adCoz() {
   if (!kisi) return;
   try { const p = await kisi.profiles(skorlar.map((s) => s.u)); for (const s of skorlar) adlar[s.u] = p?.[s.u]?.name || 'Oyuncu'; } catch {}
   if (!el('duvar').hidden && sekme === 'lider') liderCiz();
+}
+// Sunucudan gelen liste; ilk gelişte bu cihazdaki rekorlar sunucudakinden farklıysa yüklenir
+function skorlarGeldi(liste, kesin = true) {
+  skorlar = liste.filter((s) => s && typeof s.u === 'string' && Number.isFinite(s.y) && Number.isFinite(s.k) && Number.isFinite(s.s));
+  if (ilkListe && kesin) {
+    ilkListe = false;
+    const ben = skorlar.find((s) => s.u === kim), o = ozet();
+    if ((o.k || o.ad) && (!ben || ben.y !== o.y || ben.k !== o.k || ben.s !== o.s || (ben.ad || '') !== o.ad)) skorGonder();
+  }
+  if (kisi) adCoz();
+  else if (!el('duvar').hidden && sekme === 'lider') liderCiz();
 }
 (async () => {
   try {
@@ -280,25 +308,82 @@ async function adCoz() {
     const [d, u] = await Promise.all([claude.use('db'), claude.use('user')]);
     if (!d || !u) return;
     kisi = u; kim = await u.id(); if (!kim) return;
-    db = d;
-    let ilk = true;
-    db.collection('skor').onSnapshot((q) => {
-      skorlar = q.docs.map((s) => s.data()).filter((s) => s && typeof s.u === 'string' && Number.isFinite(s.y));
-      if (ilk && !q.metadata?.fromCache) {
-        ilk = false;
-        const ben = skorlar.find((s) => s.u === kim), o = ozet();
-        if (o.k && (!ben || ben.y !== o.y || ben.k !== o.k || ben.s !== o.s)) skorGonder(); // bu cihazdaki rekorları yükle
-      }
-      adCoz();
-    }, () => {});
+    ortak = { yaz: (o) => d.doc('skor/' + kim).set(o) };
+    d.collection('skor').onSnapshot((q) => skorlarGeldi(q.docs.map((s) => s.data()), !q.metadata?.fromCache), () => {});
   } catch {}
 })();
+
+// ---- GitHub sürümü: Firebase (anonim giriş + Firestore, SDK'sız REST) ----
+let fbBaglan = () => {};
+const FB = typeof FIREBASE_AYAR !== 'undefined' && FIREBASE_AYAR.apiKey && FIREBASE_AYAR.projectId ? FIREBASE_AYAR : null;
+async function fbJson(url, secenek) {
+  const r = await fetch(url, secenek), j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error?.message || r.status);
+  return j;
+}
+// Her cihaz bir kez anonim hesap alır; kimlik anahtarı süresi dolunca yenilenir
+async function fbKimlik() {
+  let g = null; try { g = JSON.parse(localStorage.getItem('kilim-fb')); } catch {}
+  if (g?.anahtar && g.bitis > Date.now() + 60000) return g;
+  const k = encodeURIComponent(FB.apiKey);
+  if (g?.yenile) {
+    try {
+      const j = await fbJson(`https://securetoken.googleapis.com/v1/token?key=${k}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(g.yenile) });
+      g = { uid: j.user_id, anahtar: j.id_token, yenile: j.refresh_token, bitis: Date.now() + j.expires_in * 1000 };
+    } catch { g = null; }
+  } else g = null;
+  if (!g) {
+    const j = await fbJson(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${k}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"returnSecureToken":true}' });
+    g = { uid: j.localId, anahtar: j.idToken, yenile: j.refreshToken, bitis: Date.now() + j.expiresIn * 1000 };
+  }
+  try { localStorage.setItem('kilim-fb', JSON.stringify(g)); } catch {}
+  return g;
+}
+if (FB && !window.claude?.use) {
+  const kok = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FB.projectId)}/databases/(default)/documents/skor`;
+  let son = 0;
+  const tazele = async (zorla) => {
+    if (!zorla && Date.now() - son < 5000) return;
+    son = Date.now();
+    try {
+      const j = await fbJson(`${kok}?pageSize=300&key=${encodeURIComponent(FB.apiKey)}`);
+      skorlarGeldi((j.documents || []).map((d) => {
+        // u belge adından (başkası adına yazılamaz); y ve k sunucu kurallarının denetlediği alanlardan
+        try { return { ...JSON.parse(d.fields.v.stringValue), u: d.name.split('/').pop(), y: +d.fields.y.integerValue, k: +d.fields.k.integerValue }; } catch { return null; }
+      }));
+    } catch {}
+  };
+  let baglaniyor = false;
+  fbBaglan = async () => {
+    if (ortak || baglaniyor) return;
+    baglaniyor = true;
+    try {
+      kim = (await fbKimlik()).uid;
+      ortak = {
+        yaz: async (o) => {
+          const g = await fbKimlik();
+          await fbJson(`${kok}/${encodeURIComponent(g.uid)}?key=${encodeURIComponent(FB.apiKey)}`, {
+            method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + g.anahtar },
+            body: JSON.stringify({ fields: { v: { stringValue: JSON.stringify({ ...o, u: g.uid }) }, y: { integerValue: String(o.y) }, k: { integerValue: String(o.k) } } }),
+          });
+          const i = skorlar.findIndex((s) => s.u === g.uid);
+          if (i >= 0) skorlar[i] = { ...o, u: g.uid }; else skorlar.push({ ...o, u: g.uid });
+          if (!el('duvar').hidden && sekme === 'lider') liderCiz();
+        },
+        tazele,
+      };
+      await tazele(true);
+    } catch {}
+    baglaniyor = false;
+  };
+  fbBaglan();
+}
 let sekme = 'duvar';
 function sekmeAc(s) {
   sekme = s;
   el('izgara').hidden = s !== 'duvar'; el('lider').hidden = s !== 'lider'; el('raporbtn').hidden = s !== 'duvar';
   el('sekduvar').setAttribute('aria-selected', s === 'duvar'); el('seklider').setAttribute('aria-selected', s === 'lider');
-  if (s === 'lider') liderCiz();
+  if (s === 'lider') { liderCiz(); if (ortak) ortak.tazele?.(); else fbBaglan(); }
 }
 function liderCiz() {
   const kutu = el('lider'); kutu.textContent = '';
@@ -310,17 +395,21 @@ function liderCiz() {
     kutu.append(d);
   };
   const not = (t) => { const p = document.createElement('p'); p.className = 'not'; p.textContent = t; kutu.append(p); };
-  if (!db) {
-    not('Ortak liderlik tablosu oyun Claude sayfasında açılınca çalışır. Burada senin rekorların var.');
-    satir(1, 'Sen', ozet(), true);
+  const benAd = kayit.ad ? `${kayit.ad} (sen)` : 'Sen';
+  const adDegis = () => { const b = document.createElement('button'); b.className = 'adbtn'; b.textContent = 'Adını değiştir'; b.onclick = () => adSor(false); kutu.append(b); };
+  if (!ortak) {
+    not(FB ? 'Liderlik tablosuna bağlanılamadı (internet yok mu?). Burada senin rekorların var.' : 'Ortak liderlik tablosu henüz bağlı değil. Burada senin rekorların var.');
+    satir(1, benAd, ozet(), true);
+    adDegis();
     return;
   }
   const liste = [...skorlar];
   const ben = ozet(); if (!liste.some((s) => s.u === kim) && ben.k) liste.push(ben);
   liste.sort((a, b) => b.y - a.y || b.k - a.k || a.s - b.s);
   if (!liste.length) not('Henüz kimse kilim bitirmedi. İlk sen ol!');
-  liste.slice(0, 50).forEach((s, j) => satir(j + 1, s.u === kim ? 'Sen' : adlar[s.u] || 'Oyuncu', s, s.u === kim));
+  liste.slice(0, 50).forEach((s, j) => satir(j + 1, s.u === kim ? benAd : adBul(s), s, s.u === kim));
   not('Sıralama: toplam yıldız, sonra kilim sayısı, sonra toplam süre.');
+  adDegis();
 }
 
 // ---- koleksiyon duvarı ve test istatistikleri ----
@@ -414,5 +503,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.
 window.kilimTest = { durum: () => st, oneri, rapor, git: bolumAc, kayit: () => kayit, duvarAc, lay: () => lay,
   ileri: (n) => { for (let k = 0; k < n; k++) isle(adim(st), performance.now()); cer(performance.now()); } }; // tarayıcı testleri için
 bolumAc(Math.min(kayit.L, BOLUM_SAYISI - 1));
+if (!kayit.ad) adSor(true);
 requestAnimationFrame(dongu);
 }

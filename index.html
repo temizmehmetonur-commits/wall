@@ -51,6 +51,14 @@ canvas{flex:1;width:100%;min-height:0;display:block;touch-action:none}
 #son p.yildiz{font-size:40px;line-height:1;color:#e0961c;letter-spacing:3px;margin:0 0 6px;text-shadow:0 2px 0 #a8701a}
 #son p.sure{margin:0 0 6px;font-weight:800;font-variant-numeric:tabular-nums;font-size:15px}
 #son button.ikincil{margin-top:10px;min-height:44px;background:none;color:#24162b;box-shadow:none;font-size:16px;text-decoration:underline}
+#adekran{position:fixed;inset:0;display:grid;place-items:center;background:#1c2140e6;padding:20px;z-index:50}
+#adekran form{background:#f6ead2;color:#24162b;border-radius:22px;padding:22px 24px;text-align:center;max-width:320px;width:100%;box-shadow:0 8px 0 #0006}
+#adekran h2{margin:0 0 6px;font-size:28px;font-weight:800}
+#adekran p{margin:0 0 14px;font-size:15px}
+#adekran input{width:100%;min-height:52px;border-radius:14px;border:3px solid #24162b;padding:0 14px;font:inherit;font-size:20px;font-weight:700;text-align:center;margin-bottom:14px;background:#fff;color:#24162b}
+#adekran button{width:100%;min-height:54px;border-radius:16px;background:var(--kirmizi);color:#fff;font-size:20px;font-weight:800;box-shadow:0 5px 0 #7d2118}
+#adekran button:disabled{opacity:.45}
+#lider .adbtn{display:block;margin:12px auto 0;background:none;color:inherit;text-decoration:underline;font-size:15px;min-height:40px}
 .karo{position:relative}
 .etiket{position:absolute;left:-4px;right:-4px;bottom:-18px;font-size:11px;line-height:1.15;color:#f6ead2;background:#1c2140e0;border-radius:6px;padding:1px 2px;white-space:pre-line;font-variant-numeric:tabular-nums}
 .etiket b{color:#eaa531;font-weight:800;letter-spacing:-1px}
@@ -87,6 +95,8 @@ canvas{flex:1;width:100%;min-height:0;display:block;touch-action:none}
   <div id="lider" hidden></div>
   <footer><button id="raporbtn">Test raporunu kopyala</button><textarea id="raportxt" hidden readonly aria-label="Test raporu"></textarea></footer>
 </section>
+<section id="adekran" hidden><form id="adform"><h2>Hoş geldin!</h2><p>Liderlik tablosunda görünecek adını yaz.</p><input id="adgir" maxlength="16" autocomplete="nickname" placeholder="Adın" aria-label="Kullanıcı adı"><button id="adtamam" type="submit" disabled>Başla</button></form></section>
+<script src="ayar.js"></script>
 <script src="bolumler.js"></script>
 <script src="motor.js"></script>
 <script src="oyun.js"></script>
