@@ -1,5 +1,5 @@
 ﻿// Çevrimdışı çalışma: oyun dosyalarını önbelleğe alır. Dosya değişince SURUM'u artır.
-const SURUM = 'kilim-v7';
+const SURUM = 'kilim-v9';
 const DOSYA = ['./', 'index.html', 'ayar.js', 'bolumler.js', 'motor.js', 'oyun.js', 'manifest.webmanifest', 'ikon-192.png', 'ikon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(SURUM).then((c) => c.addAll(DOSYA))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {

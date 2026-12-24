@@ -136,17 +136,20 @@ function bot(b) {
   return { sonuc: st.sonuc, enCok, t };
 }
 
-// Yıldız: bitirme süresi, botun süresine (par) göre. Bot her 4 adımda bir hamle yapar.
-const YILDIZ_ORAN = [1.35, 1.7, 2.2, 3]; // 5, 4, 3, 2 yıldız için par katı
-const parSure = (b) => Math.round(bot(b).t * 0.055 * 10) / 10;
-function yildiz(sure, par) {
-  const k = YILDIZ_ORAN.findIndex((o) => sure <= par * o);
+// Yıldız sınırları (sn): botun süresi + yumak başına düşünme payı. Ölçülen pay: hızlı oyuncu ~0,1, normal ~0,4, düşünen ~1,3, çok yavaş ~2,5 sn.
+const YILDIZ_PAY = [0.45, 0.9, 1.6, 2.8]; // 5, 4, 3, 2 yıldız
+function yildizSure(b) {
+  const par = bot(b).t * 0.055, n = b.kolon.flat().length;
+  return YILDIZ_PAY.map((p) => Math.round((par + n * p) * 10) / 10);
+}
+function yildiz(sure, sinir) {
+  const k = sinir.findIndex((o) => sure <= o);
   return k < 0 ? 1 : 5 - k;
 }
 // Bir sonraki yıldız için gereken süre (saniye) ya da null
-function sonrakiHedef(sure, par) {
-  const y = yildiz(sure, par);
-  return y >= 5 ? null : Math.floor(par * YILDIZ_ORAN[4 - y] * 10) / 10;
+function sonrakiHedef(sure, sinir) {
+  const y = yildiz(sure, sinir);
+  return y >= 5 ? null : sinir[4 - y];
 }
 
 // ---- Yordamsal motifler (4. bölümden sonrası) ----
@@ -215,4 +218,4 @@ function bolum(i) {
   return { ...bolumUret(m, t), zor: zorluk(i).zor, usta: zorluk(i).usta };
 }
 
-if (typeof module !== 'undefined') module.exports = { RENK, MOTIF, RAY_SINIRI, YER, BOLUM_SAYISI, bolumUret, duraklar, yeni, bak, gonder, adim, acik, bot, bolum, zorluk, ELLE, parSure, yildiz, sonrakiHedef, YILDIZ_ORAN, motifUret, motifUygun };
+if (typeof module !== 'undefined') module.exports = { RENK, MOTIF, RAY_SINIRI, YER, BOLUM_SAYISI, bolumUret, duraklar, yeni, bak, gonder, adim, acik, bot, bolum, zorluk, ELLE, yildizSure, yildiz, sonrakiHedef, YILDIZ_PAY, motifUret, motifUygun };

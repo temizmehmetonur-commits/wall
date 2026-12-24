@@ -18,13 +18,16 @@ html,body{height:100%;margin:0;background:var(--zemin);color:var(--ink);font:600
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 main{max-width:480px;height:100dvh;margin:auto;display:flex;flex-direction:column}
-header{display:flex;align-items:center;gap:10px;padding:8px 10px 0 16px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 10px 0 16px}
+main h1{flex:1;white-space:nowrap}
 h1{margin:0;font-size:26px;font-weight:800;line-height:1}
 h1 small{display:block;font-size:14px;font-weight:600;opacity:.7}
-.cubuk{flex:1;height:12px;border-radius:9px;background:#ffffff1c;overflow:hidden}
+.cubuk{flex:0 0 calc(100% - 16px);order:9;height:10px;border-radius:9px;background:#ffffff1c;overflow:hidden}
 .cubuk div{height:100%;width:0;background:linear-gradient(90deg,#eaa531,#c0392b);border-radius:9px;transition:width .15s}
 .ikon{width:44px;height:44px;border-radius:12px;display:grid;place-items:center}
 .ikon svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:374px){main .ikon{width:38px}main header{column-gap:2px;padding-left:12px}main h1 small{font-size:12.5px}main .rozet{font-size:11px;padding:1px 5px;margin-left:2px}}
+@media (orientation:landscape) and (max-height:520px){main{max-width:860px}}
 canvas{flex:1;width:100%;min-height:0;display:block;touch-action:none}
 #son{position:fixed;inset:0;display:grid;place-items:center;background:#1c2140b8;padding:20px}
 #son div{background:#f6ead2;color:#24162b;border-radius:22px;padding:22px 24px;text-align:center;max-width:320px;width:100%;box-shadow:0 8px 0 #0006}
@@ -35,7 +38,7 @@ canvas{flex:1;width:100%;min-height:0;display:block;touch-action:none}
 .rozet{font-size:13px;font-weight:800;background:#c0392b;color:#fff;border-radius:8px;padding:1px 8px;vertical-align:2px;margin-left:4px}
 #sonresim{display:block;margin:0 auto 12px;max-width:150px;width:60%;image-rendering:pixelated;border-radius:4px}
 #duvar{position:fixed;inset:0;background:#2a2036;display:flex;flex-direction:column;max-width:480px;margin:auto}
-#duvar header{padding:10px 10px 6px 16px}
+#duvar header{flex-wrap:nowrap;padding:10px 10px 6px 16px}
 #duvar h2{margin:0;font-size:26px;font-weight:800;flex:1;line-height:1}
 #duvar h2 small{display:block;font-size:14px;font-weight:600;opacity:.7}
 #izgara{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(5,1fr);gap:24px 10px;padding:10px 14px 28px;align-content:start;background:repeating-linear-gradient(90deg,#3a2c26 0 6px,#33261f 6px 12px)}
@@ -58,6 +61,7 @@ canvas{flex:1;width:100%;min-height:0;display:block;touch-action:none}
 #adekran input{width:100%;min-height:52px;border-radius:14px;border:3px solid #24162b;padding:0 14px;font:inherit;font-size:20px;font-weight:700;text-align:center;margin-bottom:14px;background:#fff;color:#24162b}
 #adekran button{width:100%;min-height:54px;border-radius:16px;background:var(--kirmizi);color:#fff;font-size:20px;font-weight:800;box-shadow:0 5px 0 #7d2118}
 #adekran button:disabled{opacity:.45}
+#adekran #advazgec{margin-top:10px;min-height:44px;background:none;color:#24162b;box-shadow:none;font-size:16px;text-decoration:underline}
 #lider .adbtn{display:block;margin:12px auto 0;background:none;color:inherit;text-decoration:underline;font-size:15px;min-height:40px}
 .karo{position:relative}
 .etiket{position:absolute;left:-4px;right:-4px;bottom:-18px;font-size:11px;line-height:1.15;color:#f6ead2;background:#1c2140e0;border-radius:6px;padding:1px 2px;white-space:pre-line;font-variant-numeric:tabular-nums}
@@ -95,7 +99,7 @@ canvas{flex:1;width:100%;min-height:0;display:block;touch-action:none}
   <div id="lider" hidden></div>
   <footer><button id="raporbtn">Test raporunu kopyala</button><textarea id="raportxt" hidden readonly aria-label="Test raporu"></textarea></footer>
 </section>
-<section id="adekran" hidden><form id="adform"><h2>Hoş geldin!</h2><p>Liderlik tablosunda görünecek adını yaz.</p><input id="adgir" maxlength="16" autocomplete="nickname" placeholder="Adın" aria-label="Kullanıcı adı"><button id="adtamam" type="submit" disabled>Başla</button></form></section>
+<section id="adekran" hidden><form id="adform"><h2 id="adbas">Hoş geldin!</h2><p>Liderlik tablosunda görünecek adını yaz.</p><input id="adgir" maxlength="16" autocomplete="nickname" placeholder="Adın" aria-label="Kullanıcı adı"><button id="adtamam" type="submit" disabled>Başla</button><button id="advazgec" type="button" hidden>Vazgeç</button></form></section>
 <script src="ayar.js"></script>
 <script src="bolumler.js"></script>
 <script src="motor.js"></script>
