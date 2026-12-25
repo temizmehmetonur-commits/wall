@@ -1,4 +1,4 @@
-# Kilim
+# Yumakla: Kilim Bulmacası
 
 Yumağa dokun, kilimi doldur. Tek dokunuşla oynanan, 120 bölümlük renk bulmacası.
 

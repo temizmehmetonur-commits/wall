@@ -1,5 +1,7 @@
 ﻿{
 const cv = document.getElementById('cv'), g = cv.getContext('2d'), el = (id) => document.getElementById(id);
+const YEREL = !!window.Capacitor?.isNativePlatform?.(); // mağaza uygulaması (Capacitor) içinde mi
+const EKL = (YEREL && window.Capacitor.Plugins) || {}; // yerel eklentiler: App, Haptics, Preferences
 const TICK = 55, AZ = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const KOYU = ['#7d2118', '#b9a37a', '#1b2c57', '#a8701a', '#24502f', '#432b5c'];
 const ACIK_YAZI = [false, true, false, true, false, false]; // açık renkli yumakta koyu sayı
@@ -16,7 +18,24 @@ if (kayit.v < 5) { // v5: yıldız sınırları gevşedi, eski sürelerden yenid
   for (const [i, s] of Object.entries(kayit.ist)) if (s.s) s.y = Math.max(s.y || 0, yildiz(s.s, yildizSure(bolum(+i))));
   kayit.v = 5;
 }
-const kaydet = () => { try { localStorage.setItem('kilim-2', JSON.stringify(kayit)); } catch {} };
+// Uygulamada kayıt ayrıca telefonun kalıcı alanına kopyalanır: iOS, yer açmak için web kaydını silebilir
+const YEDEK = ['kilim-2', 'kilim-fb', 'kilim-proje', 'kilim-gonderilen'];
+let yedekAcik = false, yedekZ = 0, kayitVardi = true;
+try { kayitVardi = !!localStorage.getItem('kilim-2'); } catch {}
+function yedekle() {
+  if (!yedekAcik) return;
+  for (const key of YEDEK) { const value = localStorage.getItem(key); (value === null ? EKL.Preferences.remove({ key }) : EKL.Preferences.set({ key, value }))?.catch?.(() => {}); }
+}
+if (EKL.Preferences) (async () => {
+  try {
+    if (!kayitVardi) {
+      const d = await Promise.all(YEDEK.map((key) => EKL.Preferences.get({ key })));
+      if (d[0]?.value) { YEDEK.forEach((k, i) => (d[i]?.value ? localStorage.setItem(k, d[i].value) : localStorage.removeItem(k))); location.reload(); return; }
+    }
+    yedekAcik = true; yedekle();
+  } catch {}
+})();
+const kaydet = () => { try { localStorage.setItem('kilim-2', JSON.stringify(kayit)); } catch {} clearTimeout(yedekZ); if (yedekAcik) yedekZ = setTimeout(yedekle, 400); };
 kaydet();
 const ist = (i) => (kayit.ist[i] ??= { d: 0, k: 0, s: 0, h: 0, y: 0 }); // deneme, kayıp, en iyi süre (sn), dokunuş, en çok yıldız
 // Süre ilk dokunuşta başlar. 14,2 sn / 1:05
@@ -48,7 +67,7 @@ function cal(tip, p = 0) {
     if (tip === 'kaybet') [330, 262, 196].forEach((f, i) => ton(f, i * .14, .3, 'triangle', .12));
   } catch {}
 }
-const titret = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
+const titret = (ms) => { try { if (EKL.Haptics) { if (ms >= 10 || ms.length) EKL.Haptics.impact({ style: ms > 20 || ms.length ? 'MEDIUM' : 'LIGHT' })?.catch?.(() => {}); } else navigator.vibrate?.(ms); } catch {} }; // iPhone'da navigator.vibrate yok
 
 // ---- bölüm ----
 // En ilerideki kilim yarım kaldıysa durumu saklanır; geri dönünce ya da sayfa yenilenince oradan sürer
@@ -302,17 +321,27 @@ function enIyi(i) {
   return r;
 }
 // Oyuncunun kendi yazdığı ad; yoksa Claude profil adı
-const adBul = (s) => (typeof s.ad === 'string' && s.ad.trim()) || adlar[s.u] || 'Oyuncu';
+const adBul = (s) => (typeof s.ad === 'string' && !adYasak(s.ad) && adTemizle(s.ad)) || adlar[s.u] || 'Oyuncu';
+// Kaba ad süzgeci: hem yazarken hem başkalarının adını gösterirken. KOK adın içinde, SOZ yalnızca tek başına sözcükse yakalanır
+const KOK = /orospu|siktir|sikey|sikim|sikis|aminak|aminisik|yarrak|pezevenk|kahpe|kaltak|gavat|ibne|gotver|gotunu|fahise|tecavuz|fuck|nigger|nigga|bitch|pussy|cunt|whore|porn|hitler/;
+const SOZ = /^(sik|amk|amq|aq|got|pic|oc|sex|seks|dick|cock|nazi|anal|penis)$/;
+function adYasak(t) {
+  const d = String(t).toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[013457@$]/g, (c) => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's' })[c]);
+  const bitisik = d.replace(/[^a-z]/g, ''), tek = bitisik.replace(/(.)\1+/g, '$1');
+  return KOK.test(bitisik) || KOK.test(tek) || SOZ.test(bitisik) || SOZ.test(tek) || d.split(/[^a-z]+/).some((w) => SOZ.test(w));
+}
 const adTemizle = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 16);
 function adSor(zorunlu) {
   const e = el('adekran'), g = el('adgir'), b = el('adtamam');
   el('adbas').textContent = zorunlu ? 'Hoş geldin!' : 'Adını değiştir'; b.textContent = zorunlu ? 'Başla' : 'Kaydet';
   el('advazgec').hidden = zorunlu; el('advazgec').onclick = () => { e.hidden = true; };
   g.value = kayit.ad || ''; b.disabled = !adTemizle(g.value);
-  g.oninput = () => { b.disabled = !adTemizle(g.value); };
+  el('adhata').hidden = true;
+  g.oninput = () => { b.disabled = !adTemizle(g.value); el('adhata').hidden = true; };
   el('adform').onsubmit = (ev) => {
     ev.preventDefault();
     const a = adTemizle(g.value); if (!a) return;
+    if (adYasak(a)) { el('adhata').hidden = false; return; }
     kayit.ad = a; kayit.gizli = false; kaydet(); e.hidden = true; skorGonder(); tabloYenile();
   };
   e.onclick = (ev) => { if (!zorunlu && ev.target === e) e.hidden = true; };
@@ -432,7 +461,7 @@ if (FB && !window.claude?.use) {
 let sekme = 'duvar';
 function sekmeAc(s) {
   sekme = s;
-  el('izgara').hidden = s !== 'duvar'; el('lider').hidden = s !== 'lider'; el('raporbtn').hidden = s !== 'duvar';
+  el('izgara').hidden = s !== 'duvar'; el('lider').hidden = s !== 'lider'; el('raporbtn').hidden = YEREL || s !== 'duvar';
   el('sekduvar').setAttribute('aria-selected', s === 'duvar'); el('seklider').setAttribute('aria-selected', s === 'lider');
   if (s === 'lider') { liderCiz(); ortak?.tazele?.(); }
 }
@@ -446,6 +475,8 @@ function liderCiz() {
     kutu.append(d);
   };
   const not = (t) => { const p = document.createElement('p'); p.className = 'not'; p.textContent = t; kutu.append(p); };
+  const gizlilik = () => { const a = document.createElement('a'); a.className = 'adbtn'; a.href = 'gizlilik.html'; a.textContent = 'Gizlilik'; kutu.append(a);
+    const m = document.createElement('a'); m.className = 'adbtn'; m.href = 'mailto:studio.gem.games@gmail.com?subject=' + encodeURIComponent('Yumakla: uygunsuz ad bildirimi'); m.textContent = 'Uygunsuz ad bildir'; kutu.append(m); };
   const benAd = kayit.ad ? `${kayit.ad} (sen)` : 'Sen';
   const adDegis = () => { const b = document.createElement('button'); b.className = 'adbtn'; b.textContent = kayit.gizli ? 'Tabloya yeniden katıl' : 'Adını değiştir'; b.onclick = () => adSor(false); kutu.append(b);
     if (!ortak?.sil || kayit.gizli) return;
@@ -460,7 +491,7 @@ function liderCiz() {
   if (!ortak) {
     not('Ortak liderlik tablosu henüz bağlı değil. Burada senin rekorların var.');
     satir(1, benAd, ozet(), true);
-    adDegis();
+    adDegis(); gizlilik();
     return;
   }
   if (baglantiYok) not('Tabloya bağlanılamadı. Son bilinen hali gösteriliyor; skorun internet gelince gönderilecek.');
@@ -474,7 +505,7 @@ function liderCiz() {
   liste.slice(0, 50).forEach((s, j) => satir(j + 1, s.ben ? benAd : adBul(s), s, !!s.ben));
   if (disarida) satir(sira || '50+', benAd, ben, true);
   not('Sıralama: toplam yıldız, sonra kilim sayısı, sonra toplam süre.');
-  adDegis();
+  adDegis(); gizlilik();
 }
 
 // ---- koleksiyon duvarı ve test istatistikleri ----
@@ -514,7 +545,7 @@ function rapor() {
   const ids = Object.keys(kayit.ist).map(Number).sort((a, b) => a - b);
   const sat = ids.map((i) => { const s = kayit.ist[i]; return `${i + 1}\t${s.d}\t${s.k}\t${s.s || '-'}\t${s.y || '-'}\t${s.h || '-'}`; });
   const gun = Math.max(1, Math.ceil((Date.now() - kayit.ilk) / 864e5));
-  return `Kilim test raporu\nBiten kilim: ${kayit.bitti.length}/${BOLUM_SAYISI}\nAçılış sayısı: ${kayit.oturum} (${gun} gün)\n` +
+  return `Yumakla test raporu\nBiten kilim: ${kayit.bitti.length}/${BOLUM_SAYISI}\nAçılış sayısı: ${kayit.oturum} (${gun} gün)\n` +
     `Toplam deneme: ${ids.reduce((a, i) => a + kayit.ist[i].d, 0)}, kayıp: ${ids.reduce((a, i) => a + kayit.ist[i].k, 0)}\n\n` +
     `Bölüm\tDeneme\tKayıp\tEn iyi sn\tYıldız\tDokunuş\n${sat.join('\n')}`;
 }
@@ -550,7 +581,7 @@ function dongu(t) {
 new ResizeObserver(() => olc()).observe(cv);
 el('tekrar').onclick = () => bolumAc(L, true);
 addEventListener('pagehide', yarimSakla);
-document.addEventListener('visibilitychange', () => document.hidden && yarimSakla());
+document.addEventListener('visibilitychange', () => { if (document.hidden) { yarimSakla(); yedekle(); } });
 function sesCiz() {
   el('sesbtn').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/>${kayit.ses ? '<path d="M16.500 9q2 3 0 6M19 6.500q4 5.500 0 11"/>' : '<path d="M17 9.500l5 5M22 9.500l-5 5"/>'}</svg>`;
   el('sesbtn').setAttribute('aria-label', kayit.ses ? 'Sesi kapat' : 'Sesi aç');
@@ -568,7 +599,13 @@ el('raporbtn').onclick = async () => {
   catch { el('raportxt').hidden = false; el('raportxt').value = m; el('raportxt').select(); el('raporbtn').textContent = 'Metni elle kopyala'; }
   setTimeout(() => (el('raporbtn').textContent = 'Test raporunu kopyala'), 2500);
 };
-if ('serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.endsWith('claude.ai')) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Android geri tuşu: önce açık pencereyi kapatır, oyundayken uygulamayı arka plana alır
+EKL.App?.addListener('backButton', () => {
+  if (!el('adekran').hidden && !el('advazgec').hidden) el('adekran').hidden = true;
+  else if (!el('duvar').hidden) el('duvar').hidden = true;
+  else EKL.App.minimizeApp();
+});
+if (!YEREL && 'serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.endsWith('claude.ai')) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.kilimTest = { durum: () => st, oneri, rapor, git: bolumAc, kayit: () => kayit, duvarAc, lay: () => lay,
   ileri: (n) => { for (let k = 0; k < n; k++, sureMs += ilkDokunus && !st.sonuc ? TICK : 0) isle(adim(st), performance.now()); cer(performance.now()); } }; // tarayıcı testleri için
 bolumAc(Math.min(kayit.acik, BOLUM_SAYISI - 1)); // her zaman en ilerideki kilimden sürer

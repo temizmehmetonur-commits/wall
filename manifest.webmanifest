@@ -1,6 +1,6 @@
 {
-  "name": "Kilim",
-  "short_name": "Kilim",
+  "name": "Yumakla: Kilim Bulmacası",
+  "short_name": "Yumakla",
   "description": "Yumağa dokun, kilimi doldur: tek dokunuşla oynanan renk bulmacası.",
   "lang": "tr",
   "start_url": "./index.html",

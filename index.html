@@ -2,22 +2,25 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>Kilim</title>
-<meta name="claude:search" content="Kilim adlı tek dokunuşlu mobil bulmaca oyunu eskizi. Oyuncu renkli yumaklara dokunur, yumak tezgâhın çevresindeki rayda dönerek kendi rengindeki ilmekleri doldurur ve kilim motifi ortaya çıkar. Koyu çivit zemin, kırmızı, krem, safran renkler. Pixel Flow benzeri renk sıralama oyunu.">
+<title>Yumakla: Kilim Bulmacası</title>
+<meta name="claude:search" content="Yumakla adlı tek dokunuşlu mobil bulmaca oyunu eskizi. Oyuncu renkli yumaklara dokunur, yumak tezgâhın çevresindeki rayda dönerek kendi rengindeki ilmekleri doldurur ve kilim motifi ortaya çıkar. Koyu çivit zemin, kırmızı, krem, safran renkler.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1c2140">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikon-192.png">
 <link rel="apple-touch-icon" href="ikon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
 <style>
-:root{color-scheme:dark;--zemin:#1c2140;--ink:#f6ead2;--kirmizi:#c0392b}
+@font-face{font-family:'Baloo 2';font-weight:600;font-display:swap;src:url(yazi/baloo-2-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Baloo 2';font-weight:800;font-display:swap;src:url(yazi/baloo-2-latin-ext-800-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Baloo 2';font-weight:600;font-display:swap;src:url(yazi/baloo-2-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Baloo 2';font-weight:800;font-display:swap;src:url(yazi/baloo-2-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{color-scheme:dark;--ust:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--alt:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));--zemin:#1c2140;--ink:#f6ead2;--kirmizi:#c0392b}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;background:var(--zemin);color:var(--ink);font:600 16px/1.3 'Baloo 2','Trebuchet MS',sans-serif;overflow:hidden;overscroll-behavior:none}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-main{max-width:480px;height:100dvh;margin:auto;display:flex;flex-direction:column}
+main{max-width:480px;height:100dvh;padding:var(--ust) 0 var(--alt);margin:auto;display:flex;flex-direction:column}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 10px 0 16px}
 main h1{flex:1;white-space:nowrap}
 h1{margin:0;font-size:26px;font-weight:800;line-height:1}
@@ -37,7 +40,7 @@ canvas{flex:1;width:100%;min-height:0;display:block;touch-action:none}
 #son button:active{transform:translateY(3px);box-shadow:0 2px 0 #7d2118}
 .rozet{font-size:13px;font-weight:800;background:#c0392b;color:#fff;border-radius:8px;padding:1px 8px;vertical-align:2px;margin-left:4px}
 #sonresim{display:block;margin:0 auto 12px;max-width:150px;width:60%;image-rendering:pixelated;border-radius:4px}
-#duvar{position:fixed;inset:0;background:#2a2036;display:flex;flex-direction:column;max-width:480px;margin:auto}
+#duvar{position:fixed;inset:0;background:#2a2036;display:flex;flex-direction:column;max-width:480px;margin:auto;padding-top:var(--ust)}
 #duvar header{flex-wrap:nowrap;padding:10px 10px 6px 16px}
 #duvar h2{margin:0;font-size:26px;font-weight:800;flex:1;line-height:1}
 #duvar h2 small{display:block;font-size:14px;font-weight:600;opacity:.7}
@@ -47,7 +50,7 @@ canvas{flex:1;width:100%;min-height:0;display:block;touch-action:none}
 .karo.bitti{background:none;padding:0}
 .karo img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 4px 0 #0007)}
 .karo:disabled{cursor:default}
-#duvar footer{padding:10px 14px calc(12px + env(safe-area-inset-bottom));display:grid;gap:8px}
+#duvar footer{padding:10px 14px calc(12px + var(--alt));display:grid;gap:8px}
 #duvar footer button{min-height:48px;border-radius:14px;background:#ffffff1a;font-weight:800}
 #raportxt{width:100%;height:120px;font:12px monospace;border-radius:10px}
 #sure{font-variant-numeric:tabular-nums}
@@ -62,6 +65,9 @@ canvas{flex:1;width:100%;min-height:0;display:block;touch-action:none}
 #adekran button{width:100%;min-height:54px;border-radius:16px;background:var(--kirmizi);color:#fff;font-size:20px;font-weight:800;box-shadow:0 5px 0 #7d2118}
 #adekran button:disabled{opacity:.45}
 #adekran #advazgec{margin-top:10px;min-height:44px;background:none;color:#24162b;box-shadow:none;font-size:16px;text-decoration:underline}
+#adekran a{display:block;margin-top:14px;font-size:14px;color:#24162b}
+#adekran #adhata{color:#a3281b;font-weight:800;margin:-4px 0 12px}
+#lider a.adbtn{text-align:center;padding-top:8px}
 #lider .adbtn{display:block;margin:12px auto 0;background:none;color:inherit;text-decoration:underline;font-size:15px;min-height:40px}
 .karo{position:relative}
 .etiket{position:absolute;left:-4px;right:-4px;bottom:-18px;font-size:11px;line-height:1.15;color:#f6ead2;background:#1c2140e0;border-radius:6px;padding:1px 2px;white-space:pre-line;font-variant-numeric:tabular-nums}
@@ -84,7 +90,7 @@ canvas{flex:1;width:100%;min-height:0;display:block;touch-action:none}
 <body>
 <main>
   <header>
-    <h1>Kilim<small><span id="ad"></span><span class="rozet" id="rozet" hidden></span> · <span id="sure" aria-label="Süre"></span></small></h1>
+    <h1>Yumakla<small><span id="ad"></span><span class="rozet" id="rozet" hidden></span> · <span id="sure" aria-label="Süre"></span></small></h1>
     <div class="cubuk" role="progressbar" aria-label="Kilimin dolan kısmı"><div id="ilerleme"></div></div>
     <button class="ikon" id="duvarbtn" aria-label="Kilim duvarı ve bölümler"><svg viewBox="0 0 24 24"><path d="M4 4h6v7H4zM14 4h6v7h-6zM4 15h6v5H4zM14 15h6v5h-6z"/></svg></button>
     <button class="ikon" id="sesbtn" aria-label="Sesi kapat"></button>
@@ -99,7 +105,7 @@ canvas{flex:1;width:100%;min-height:0;display:block;touch-action:none}
   <div id="lider" hidden></div>
   <footer><button id="raporbtn">Test raporunu kopyala</button><textarea id="raportxt" hidden readonly aria-label="Test raporu"></textarea></footer>
 </section>
-<section id="adekran" hidden><form id="adform"><h2 id="adbas">Hoş geldin!</h2><p>Liderlik tablosunda görünecek adını yaz.</p><input id="adgir" maxlength="16" autocomplete="nickname" placeholder="Adın" aria-label="Kullanıcı adı"><button id="adtamam" type="submit" disabled>Başla</button><button id="advazgec" type="button" hidden>Vazgeç</button></form></section>
+<section id="adekran" hidden><form id="adform"><h2 id="adbas">Hoş geldin!</h2><p>Liderlik tablosunda herkesin göreceği bir takma ad yaz.</p><input id="adgir" maxlength="16" autocomplete="nickname" placeholder="Takma adın" aria-label="Kullanıcı adı"><p id="adhata" role="alert" hidden>Bu ad kullanılamıyor, başka bir ad dene.</p><button id="adtamam" type="submit" disabled>Başla</button><button id="advazgec" type="button" hidden>Vazgeç</button><a href="gizlilik.html">Gizlilik</a></form></section>
 <script src="ayar.js"></script>
 <script src="bolumler.js"></script>
 <script src="motor.js"></script>
