@@ -379,6 +379,8 @@ if (FB && !window.claude?.use) {
   const belge = (yontem, g, ek) => fbJson(`${taban}/skor/${encodeURIComponent(g.uid)}${anahtar}`, { method: yontem, keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + g.anahtar }, ...ek });
   const kayitYaz = (g, o) => belge('PATCH', g, { body: JSON.stringify({ fields: { v: { stringValue: JSON.stringify({ ...o, u: g.uid }) }, y: { integerValue: String(o.y) }, k: { integerValue: String(o.k) } } }) });
   const imza = (o) => [o.ad, o.y, o.k, o.s].join('|');
+  // Veritabanı değiştiyse eski kimlik geçmez: silinir, skor yeni tabloya kendiliğinden gider
+  if (oku('kilim-proje') !== FB.projectId) { for (const k of ['kilim-fb', 'kilim-gonderilen', 'kilim-tablo']) localStorage.removeItem(k); yazYerel('kilim-proje', FB.projectId); }
   kim = oku('kilim-fb')?.uid || null; // kimlik ancak ilk skor gönderilirken alınır
   let gonderiyor = null, cekiyor = null;
   const gonder1 = async () => {
